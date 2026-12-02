@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Salon Web Studio | 美容サロンのための、世界観まで整えるWeb制作</title>
+  <meta name="description" content="美容サロンのための、世界観まで整えるWeb制作。色・文字・写真・レイアウトまで、サロンらしく設計します。" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Barlow:wght@200;300;400;500;600&family=Noto+Serif+JP:wght@400;600&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            heading: ['Instrument Serif', 'Noto Serif JP', 'serif'],
+            body: ['Barlow', 'Noto Sans JP', 'sans-serif'],
+          },
+          borderRadius: { DEFAULT: '9999px' },
+        },
+      },
+    };
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.29.0/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/framer-motion@11.11.17/dist/framer-motion.js"></script>
+
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    .liquid-glass {
+      background: rgba(255,255,255,0.01);
+      background-blend-mode: luminosity;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border: none;
+      box-shadow: inset 0 1px 1px rgba(255,255,255,0.1);
+      position: relative;
+      overflow: hidden;
+    }
+    .liquid-glass::before {
+      content: "";
+      position: absolute; inset: 0;
+      border-radius: inherit;
+      padding: 1.4px;
+      background: linear-gradient(180deg,
+        rgba(255,255,255,0.45) 0%,
+        rgba(255,255,255,0.15) 20%,
+        rgba(255,255,255,0) 40%,
+        rgba(255,255,255,0) 60%,
+        rgba(255,255,255,0.15) 80%,
+        rgba(255,255,255,0.45) 100%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    .liquid-glass-strong {
+      background: rgba(255,255,255,0.01);
+      background-blend-mode: luminosity;
+      backdrop-filter: blur(50px);
+      -webkit-backdrop-filter: blur(50px);
+      border: none;
+      box-shadow: 4px 4px 4px rgba(0,0,0,0.05), inset 0 1px 1px rgba(255,255,255,0.15);
+      position: relative;
+      overflow: hidden;
+    }
+    .liquid-glass-strong::before {
+      content: "";
+      position: absolute; inset: 0;
+      border-radius: inherit;
+      padding: 1.4px;
+      background: linear-gradient(180deg,
+        rgba(255,255,255,0.5) 0%,
+        rgba(255,255,255,0.2) 20%,
+        rgba(255,255,255,0) 40%,
+        rgba(255,255,255,0) 60%,
+        rgba(255,255,255,0.2) 80%,
+        rgba(255,255,255,0.5) 100%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    body { background: #000; }
+    html { scroll-behavior: smooth; }
+
+    .jp { word-break: keep-all; overflow-wrap: anywhere; line-break: strict; }
+
+    .anim-blur-in {
+      transition: opacity 0.7s ease-out, filter 0.7s ease-out, transform 0.7s ease-out;
+    }
+    .anim-hidden {
+      opacity: 0;
+      filter: blur(10px);
+      transform: translateY(20px);
+    }
+    .anim-visible {
+      opacity: 1;
+      filter: blur(0px);
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+(function() {
+const { motion: m } = Motion;
+
+function BgPhoto({ src, overlay }) {
+  const [loaded, setLoaded] = React.useState(false);
+  return (
+    <React.Fragment>
+      <img
+        src={src}
+        alt=""
+        onLoad={() => setLoaded(true)}
+        className="absolute inset-0 w-full h-full object-cover z-0"
+        style={{ opacity: loaded ? 1 : 0, transition: 'opacity 1.2s ease-out' }}
+      />
+      <div className="absolute inset-0 z-[1]" style={{ background: overlay || 'linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.45) 50%, rgba(0,0,0,0.75) 100%)' }} />
+    </React.Fragment>
+  );
+}
+
+window.BgPhoto = BgPhoto;
+})();
+</script>
+
+<script type="text/babel">
+(function() {
+const { motion: m } = Motion;
+
+function BlurText({ text, className }) {
+  const [isVisible, setIsVisible] = React.useState(false);
+  const ref = React.useRef(null);
+
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) { setIsVisible(true); observer.disconnect(); } },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <p ref={ref} className={className} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', rowGap: '0.1em' }}>
+      {text.split(' ').map((word, i) => (
+        <m.span
+          key={i}
+          style={{ display: 'inline-block', marginRight: '0.28em' }}
+          initial={{ filter: 'blur(10px)', opacity: 0, y: 50 }}
+          animate={isVisible ? {
+            filter: ['blur(10px)', 'blur(5px)', 'blur(0px)'],
+            opacity: [0, 0.5, 1],
+            y: [50, -5, 0],
+          } : {}}
+          transition={{
+            duration: 0.7, times: [0, 0.5, 1], ease: 'easeOut',
+            delay: (i * 100) / 1000,
+          }}
+        >
+          {word}
+        </m.span>
+      ))}
+    </p>
+  );
+}
+
+window.BlurText = BlurText;
+})();
+</script>
+
+<script type="text/babel">
+(function() {
+const { motion: m } = Motion;
+const BgPhoto = window.BgPhoto;
+
+const ArrowUpRight = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block shrink-0">
+    <path d="M7 17L17 7" /><path d="M7 7h10v10" />
+  </svg>
+);
+const ImageIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6 text-white"><path d="M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h14q.825 0 1.413.588T21 5v14q0 .825-.587 1.413T19 21H5Zm1-4h12l-3.75-5-3 4L9 13l-3 4Z" /></svg>
+);
+const MovieIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6 text-white"><path d="M4 6.47 5.76 10H20v8H4V6.47M22 4h-4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.89-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4Z" /></svg>
+);
+const LightbulbIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" className="h-6 w-6 text-white"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1Zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7Z" /></svg>
+);
+
+window.ImageIcon = ImageIcon;
+window.MovieIcon = MovieIcon;
+window.LightbulbIcon = LightbulbIcon;
+
+const NAV_ITEMS = [
+  { label: 'サービス概要', href: '#service' },
+  { label: '仕様', href: '#spec' },
+  { label: '制作サンプル', href: '#samples' },
+  { label: '料金', href: '#price' },
+  { label: '制作の流れ', href: '#flow' },
+  { label: 'よくある質問', href: '#faq' },
+];
+
+function HeroSection() {
+  return (
+    <section className="relative min-h-screen overflow-hidden">
+      <BgPhoto src="https://images.pexels.com/photos/3993447/pexels-photo-3993447.jpeg?auto=compress&w=1600" />
+      <nav className="fixed top-4 left-0 right-0 px-4 md:px-8 lg:px-16 z-50 flex items-center justify-between gap-3">
+        <a href="#" className="liquid-glass w-12 h-12 rounded-full flex items-center justify-center shrink-0" aria-label="Salon Web Studio">
+          <span className="font-heading italic text-white text-base lowercase">s</span>
+        </a>
+        <div className="hidden lg:flex items-center liquid-glass px-1.5 py-1.5 rounded-full">
+          {NAV_ITEMS.map(item => (
+            <a key={item.label} href={item.href} className="px-3 py-2 text-sm font-medium text-white/90 font-body whitespace-nowrap jp">{item.label}</a>
+          ))}
+          <a href="https://salon-web-studio.vercel.app" target="_blank" rel="noreferrer" className="ml-2 bg-white text-black rounded-full px-4 py-2 text-sm font-medium flex items-center gap-1.5 whitespace-nowrap font-body jp">
+            お申し込み <ArrowUpRight />
+          </a>
+        </div>
+        <a href="https://salon-web-studio.vercel.app" target="_blank" rel="noreferrer" className="lg:hidden bg-white text-black rounded-full px-4 py-2 text-sm font-medium flex items-center gap-1.5 whitespace-nowrap font-body jp shrink-0">
+          お申し込み <ArrowUpRight />
+        </a>
+        <div className="w-12 h-12 shrink-0 hidden lg:block" />
+      </nav>
+      <div className="relative z-10 flex flex-col min-h-screen">
+        <div className="flex-1 flex flex-col items-center justify-center pt-32 pb-10 px-4">
+          <m.div
+            className="liquid-glass rounded-full flex items-center gap-2"
+            initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
+            animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: 'easeOut', delay: 0.4 }}
+          >
+            <span className="bg-white text-black px-3 py-1 text-xs font-semibold rounded-full font-body whitespace-nowrap">1PAGE WEBSITE</span>
+            <span className="text-xs sm:text-sm text-white/90 pr-3 font-body whitespace-nowrap">Salon Web Studio（salon.web.studio）</span>
+          </m.div>
+          <m.h1
+            className="jp mt-8 font-heading text-white text-center leading-[1.15] text-[1.95rem] sm:text-6xl lg:text-7xl max-w-3xl"
+            initial={{ filter: 'blur(10px)', opacity: 0, y: 30 }}
+            animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, ease: 'easeOut', delay: 0.6 }}
+          >
+            美容サロンのための、<br />世界観まで整える<br />Web制作。
+          </m.h1>
+          <m.p
+            className="jp mt-6 text-sm md:text-lg text-white max-w-2xl font-body font-light leading-relaxed text-center px-2"
+            initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
+            animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: 'easeOut', delay: 0.9 }}
+          >色・文字・写真・レイアウトまで、サロンらしく設計します。</m.p>
+          <m.div
+            className="flex flex-wrap justify-center items-center gap-4 sm:gap-6 mt-8"
+            initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
+            animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: 'easeOut', delay: 1.1 }}
+          >
+            <a href="#price" className="liquid-glass-strong rounded-full px-5 py-2.5 text-sm font-medium text-white flex items-center gap-2 font-body jp">
+              料金を見る <ArrowUpRight />
+            </a>
+            <a href="#flow" className="text-sm font-medium text-white flex items-center gap-2 font-body jp">
+              制作の流れ <ArrowUpRight />
+            </a>
+          </m.div>
+          <m.div
+            className="flex flex-col sm:flex-row items-stretch gap-4 mt-10 w-full sm:w-auto px-2"
+            initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
+            animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: 'easeOut', delay: 1.3 }}
+          >
+            <div className="liquid-glass p-5 sm:w-[240px] rounded-[1.25rem] flex flex-col items-start">
+              <span className="liquid-glass rounded-full px-3 py-1 text-[11px] text-white/90 font-body jp">料金</span>
+              <div className="jp mt-3 font-heading text-white text-4xl leading-none">59,800円〜</div>
+              <div className="mt-2 text-xs text-white font-body font-light jp">（税込）</div>
+            </div>
+            <div className="liquid-glass p-5 sm:w-[240px] rounded-[1.25rem] flex flex-col items-start">
+              <span className="liquid-glass rounded-full px-3 py-1 text-[11px] text-white/90 font-body jp">仕様</span>
+              <div className="jp mt-3 font-heading text-white text-[1.55rem] leading-tight">最大6セクション</div>
+              <div className="mt-2 text-xs text-white font-body font-light jp">（ヘッダー・フッターを除く）</div>
+            </div>
+          </m.div>
+        </div>
+        <m.div
+          className="flex flex-col items-center gap-4 pb-10 px-4"
+          initial={{ filter: 'blur(10px)', opacity: 0, y: 20 }}
+          animate={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease: 'easeOut', delay: 1.4 }}
+        >
+          <div className="liquid-glass rounded-full px-3.5 py-1 text-xs font-medium text-white font-body jp">1ページで、サロンの魅力と予約導線を整理。</div>
+          <div className="jp flex flex-wrap justify-center items-center gap-x-8 gap-y-2 md:gap-x-14 font-heading text-white text-xl md:text-3xl">
+            <span>メニュー</span><span>料金</span><span>雰囲気</span><span>アクセス</span><span>予約方法</span>
+          </div>
+        </m.div>
+      </div>
+    </section>
+  );
+}
+
+window.HeroSection = HeroSection;
+})();
+</script>
+
+<script type="text/babel">
+(function() {
+const { motion: m } = Motion;
+const BgPhoto = window.BgPhoto;
+
+const cardData = [
+  { Icon: window.ImageIcon || (() => null), title: 'サロンに合わせたオリジナルデザイン', tags: ['PC・スマートフォン対応', '写真配置・見せ方の調整'], body: 'いただいた文章の整理・軽い書き直し' },
+  { Icon: window.MovieIcon || (() => null), title: 'LINE・Instagram・Hot Pepper など予約先への導線', tags: ['基本SEO・OGP・Favicon'], body: '公開・独自ドメイン接続サポート' },
+  { Icon: window.LightbulbIcon || (() => null), title: '修正2回', tags: ['公開後14日間の不具合対応'], body: '最大6セクション（ヘッダー・フッターを除く）' },
+];
+
+function ServiceSection() {
+  return (
+    <section id="service" className="relative min-h-screen overflow-hidden">
+      <BgPhoto src="https://images.pexels.com/photos/6663371/pexels-photo-6663371.jpeg?auto=compress&w=1600" overlay="linear-gradient(180deg, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.5) 50%, rgba(0,0,0,0.8) 100%)" />
+      <div className="relative z-10 px-5 md:px-16 lg:px-20 pt-24 pb-14 flex flex-col min-h-screen">
+        <div className="mb-auto">
+          <p className="text-sm font-body text-white/80 mb-6 tracking-wide jp">// サービス概要</p>
+          <h2 className="font-heading italic text-white text-6xl md:text-7xl lg:text-[6rem] leading-[0.9]">
+            1PAGE<br />WEBSITE
+          </h2>
+          <p className="jp mt-8 text-base md:text-xl text-white font-body font-light leading-relaxed max-w-2xl">
+            1ページで、サロンの魅力と予約導線を整理。<br />
+            Instagramでは伝えきれない情報を、見やすく、予約しやすく整えます。
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-16">
+          {cardData.map((card, idx) => (
+            <m.div
+              key={card.title}
+              className="liquid-glass rounded-[1.25rem] p-6 min-h-[300px] flex flex-col"
+              initial={{ filter: 'blur(10px)', opacity: 0, y: 30 }}
+              whileInView={{ filter: 'blur(0px)', opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-50px' }}
+              transition={{ duration: 0.6, ease: 'easeOut', delay: idx * 0.15 }}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="liquid-glass rounded-[0.75rem] w-11 h-11 flex items-center justify-center shrink-0">
+                  <card.Icon />
+                </div>
+                <div className="flex flex-wrap justify-end gap-1.5 max-w-[70%]">
+                  {card.tags.map(tag => (
+                    <span key={tag} className="liquid-glass rounded-full px-3 py-1 text-[11px] text-white/90 font-body jp">{tag}</span>
+                  ))}
+                </div>
+              </div>
+              <div className="flex-1" />
+              <div className="mt-6">
+                <h3 className="jp font-heading text-white text-2xl md:text-[1.7rem] leading-snug">{card.title}</h3>
+                <p className="jp mt-3 text-sm text-white/90 font-body font-light leading-relaxed">{card.body}</p>
+              </div>
+            </m.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+window.ServiceSection = ServiceSection;
+})();
+</script>
+
+<script type="text/babel">
+(function() {
+const { motion: m } = Motion;
+
+const SPEC_ITEMS = [
+  '最大6セクション（ヘッダー・フッターを除く）',
+  'PC・スマートフォン対応',
+  'サロンに合わせたオリジナルデザイン',
+  'いただいた文章の整理・軽い書き直し',
+  '写真配置・見せ方の調整',
+  'LINE・Instagram・Hot Pepper など予約先への導線',
+  '基本SEO・OGP・Favicon',
+  '公開・独自ドメイン接続サポート',
+  '修正2回',
+  '公開後14日間の不具合対応',
+];
+
+function SpecSection() {
+  return (
+    <section id="spec" className="relative overflow-hidden bg-black">
+      <div className="px-5 md:px-16 lg:px-20 py-24 grid grid-cols-1 lg:grid-cols-[1fr_1.4fr] gap-12">
+        <div>
+          <p className="text-sm font-body text-white/60 mb-6 tracking-wide jp">// 仕様</p>
+          <h2 className="jp font-heading text-white text-5xl md:text-6xl leading-tight">仕様</h2>
+          <p className="jp mt-6 text-sm md:text-base text-white/80 font-body font-light leading-loose max-w-md">
+            ※追加セクション・追加機能は別料金です。<br />
+            ※外部サービス利用料・ドメイン取得費等は別途実費です。
+          </p>
+        </div>
+        <ul className="flex flex-col">
+          {SPEC_ITEMS.map((item, idx) => (
+            <m.li
+              key={item}
+              className="flex items-baseline gap-4 py-4 border-b border-white/10"
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-40px' }}
+              transition={{ duration: 0.45, ease: 'easeOut', delay: idx * 0.05 }}
+            >
+              <span className="font-heading italic text-white/50 text-lg w-8 shrink-0">{String(idx + 1).padStart(2, '0')}</span>
+              <span className="jp text-base md:text-lg text-white font-body">{item}</span>
+            </m.li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+window.SpecSection = SpecSection;
+})();
+</script>
+
+<script type="text/babel">
+(function() {
+const { motion: m } = Motion;
+
+const SAMPLES = [
+  { src: 'https://images.pexels.com/photos/23349910/pexels-photo-23349910.jpeg?auto=compress&w=1200', alt: 'シャンプーの施術写真' },
+  { src: 'https://images.pexels.com/photos/8250147/pexels-photo-8250147.jpeg?auto=compress&w=1200', alt: 'ネイルの写真' },
+  { src: 'https://images.pexels.com/photos/6487888/pexels-photo-6487888.jpeg?auto=compress&w=1200', alt: 'カットの施術写真' },
+];
+
+function SamplesSection() {
+  return (
+    <section id="samples" className="relative overflow-hidden bg-black">
+      <div className="px-5 md:px-16 lg:px-20 py-24">
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+          <div>
+            <p className="text-sm font-body text-white/60 mb-6 tracking-wide jp">// 制作サンプル</p>
+            <h2 className="jp font-heading text-white text-5xl md:text-6xl leading-tight">制作サンプル</h2>
+          </div>
+          <p className="jp liquid-glass rounded-full px-5 py-2.5 text-sm text-white font-body">
+            Salon Web Studio の制作サンプル（実在のサロンではありません）
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mt-12">
+          {SAMPLES.map((s, idx) => (
+            <m.figure
+              key={s.src}
+              className={idx === 1 ? 'sm:mt-10' : ''}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-50px' }}
+              transition={{ duration: 0.6, ease: 'easeOut', delay: idx * 0.15 }}
+            >
+              <div className="rounded-[1.25rem] overflow-hidden">
+                <img src={s.src} alt={s.alt} className="w-full h-72 sm:h-80 object-cover" loading="lazy" />
+              </div>
+              <figcaption className="jp mt-3 text-sm text-white/80 font-body">制作サンプル</figcaption>
+            </m.figure>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+window.SamplesSection = SamplesSection;
+})();
+</script>
+
+<script type="text/babel">
+(function() {
+const { motion: m } = Motion;
+const BgPhoto = window.BgPhoto;
+
+const FLOW = [
+  'お申し込み',
+  'お支払い（通常の制作は着手金50%）',
+  'ヒアリング・素材のご提出',
+  'デザイン・制作',
+  'ご確認・修正2回まで',
+  '公開（通常の制作は、残りの50%のお支払い後）',
+];
+
+function PriceFlowSection() {
+  return (
+    <section className="relative overflow-hidden">
+      <BgPhoto src="https://images.pexels.com/photos/5659011/pexels-photo-5659011.jpeg?auto=compress&w=1600" overlay="linear-gradient(180deg, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.68) 50%, rgba(0,0,0,0.85) 100%)" />
+      <div className="relative z-10 px-5 md:px-16 lg:px-20 py-24 grid grid-cols-1 lg:grid-cols-2 gap-16">
+        <div id="price">
+          <p className="text-sm font-body text-white/70 mb-6 tracking-wide jp">// 料金</p>
+          <h2 className="jp font-heading text-white text-5xl md:text-6xl leading-tight">料金</h2>
+          <m.div
+            className="liquid-glass rounded-[1.25rem] p-8 mt-10"
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-50px' }}
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+          >
+            <div className="jp font-heading text-white leading-none text-6xl md:text-7xl">59,800円〜</div>
+            <div className="jp mt-3 text-sm text-white/85 font-body">（税込）</div>
+            <p className="jp mt-6 text-base text-white font-body leading-relaxed">お支払いは着手金50%、公開時に残りの50%</p>
+            <p className="jp mt-6 text-xs text-white/70 font-body font-light leading-loose">
+              ※追加セクション・追加機能は別料金です。<br />
+              ※外部サービス利用料・ドメイン取得費等は別途実費です。
+            </p>
+          </m.div>
+        </div>
+        <div id="flow">
+          <p className="text-sm font-body text-white/70 mb-6 tracking-wide jp">// 制作の流れ</p>
+          <h2 className="jp font-heading text-white text-5xl md:text-6xl leading-tight">制作の流れ</h2>
+          <ol className="mt-10 flex flex-col gap-3">
+            {FLOW.map((step, idx) => (
+              <m.li
+                key={step}
+                className="liquid-glass rounded-full pl-3 pr-6 py-3 flex items-center gap-4"
+                initial={{ opacity: 0, x: 24 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{ duration: 0.45, ease: 'easeOut', delay: idx * 0.07 }}
+              >
+                <span className="bg-white text-black w-9 h-9 rounded-full flex items-center justify-center font-heading italic text-base shrink-0">{idx + 1}</span>
+                <span className="jp text-sm md:text-base text-white font-body">{step}</span>
+              </m.li>
+            ))}
+          </ol>
+          <p className="jp mt-8 text-sm text-white/85 font-body font-light leading-loose">
+            公開後14日間は、技術的な不具合に対応します。<br />
+            制作は、入金確認・必要素材の受領・制作内容の確認がそろってから開始します。<br />
+            納期の目安は、開始から通常10〜14営業日です。
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+window.PriceFlowSection = PriceFlowSection;
+})();
+</script>
+
+<script type="text/babel">
+(function() {
+const { motion: m } = Motion;
+const BlurText = window.BlurText;
+
+const FAQS = [
+  { q: '文章もすべて作ってもらえますか？', a: 'いただいた文章の整理・軽い書き直しは基本料金に含みます。一からの文章制作・大量の原稿作成は別料金です。' },
+  { q: '公開後はどこまでサポートしてもらえますか？', a: '公開後14日間、SWSの実装に関する表示崩れ・リンクミスなどの技術的不具合に対応します。新しい写真への更新・メニュー追加などは対象外です。' },
+  { q: 'ドメインや外部サービスの費用は含まれますか？', a: 'ドメイン・サーバーは原則お客様名義・お客様負担です。取得・設定・接続をサポートします。外部サービスの料金は別途実費です。' },
+];
+
+function FaqFooterSection() {
+  return (
+    <React.Fragment>
+      <section id="faq" className="relative overflow-hidden bg-black">
+        <div className="px-5 md:px-16 lg:px-20 py-24 max-w-4xl mx-auto">
+          <p className="text-sm font-body text-white/60 mb-6 tracking-wide text-center jp">// よくある質問</p>
+          <BlurText text="よくある質問" className="jp font-heading text-white text-5xl md:text-6xl leading-tight justify-center" />
+          <div className="mt-12 flex flex-col gap-5">
+            {FAQS.map((f, idx) => (
+              <m.div
+                key={f.q}
+                className="liquid-glass rounded-[1.25rem] p-6 md:p-8"
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-50px' }}
+                transition={{ duration: 0.55, ease: 'easeOut', delay: idx * 0.1 }}
+              >
+                <h3 className="jp text-lg md:text-xl text-white font-body font-medium leading-relaxed">Q. {f.q}</h3>
+                <p className="jp mt-3 text-sm md:text-base text-white/85 font-body font-light leading-loose">A. {f.a}</p>
+              </m.div>
+            ))}
+          </div>
+        </div>
+      </section>
+      <footer className="relative overflow-hidden bg-black border-t border-white/10">
+        <div className="px-5 md:px-16 lg:px-20 py-14 flex flex-col items-center gap-5 text-center">
+          <div className="font-heading italic text-white text-3xl md:text-4xl">Salon Web Studio</div>
+          <p className="jp text-sm text-white/80 font-body font-light">美容サロンのための、世界観まで整えるWeb制作。</p>
+          <a href="https://salon-web-studio.vercel.app" target="_blank" rel="noreferrer" className="liquid-glass-strong rounded-full px-5 py-2.5 text-sm font-medium text-white font-body jp">お申し込み</a>
+          <p className="text-xs text-white/50 font-body">salon.web.studio</p>
+        </div>
+      </footer>
+    </React.Fragment>
+  );
+}
+
+window.FaqFooterSection = FaqFooterSection;
+})();
+</script>
+
+<script type="text/babel">
+const HeroSection = window.HeroSection;
+const ServiceSection = window.ServiceSection;
+const SpecSection = window.SpecSection;
+const SamplesSection = window.SamplesSection;
+const PriceFlowSection = window.PriceFlowSection;
+const FaqFooterSection = window.FaqFooterSection;
+
+function App() {
+  return (
+    <div className="bg-black">
+      <HeroSection />
+      <ServiceSection />
+      <SpecSection />
+      <SamplesSection />
+      <PriceFlowSection />
+      <FaqFooterSection />
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+
+</body>
+</html>
